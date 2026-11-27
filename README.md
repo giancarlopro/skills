@@ -4,7 +4,7 @@ My personal skills for everyday development using AI.
 
 The repo is the source of truth. I symlink it into whichever agent I use, so the skills travel with me. Each `SKILL.md` is plain Markdown with `name` and `description` only.
 
-`lazy` breaks that rule on purpose. It pins its own model, so it carries three Claude Code keys: `model`, `effort`, and `argument-hint`. An agent ignores keys it does not know, so `lazy` still runs elsewhere — on whatever model that agent already uses. The pin degrades. The skill does not break.
+`implement` carries one extra key, `argument-hint`. Claude Code shows it as a hint for the argument. Other agents ignore it.
 
 ## Install
 
@@ -16,11 +16,11 @@ The `rm -f` matters. If `~/.claude/skills` already exists, plain `ln -s` links *
 
 ## Skills
 
-Two of these pair up. Three stand alone.
+Three of these chain together. Two stand alone.
 
 - **grill** — interviews me until the core idea is clear, then summarises and waits. Asks one question at a time, discovers facts itself, and defaults anything cheap to change. Ends with an **Assumed** list of every default it took. I change defaults and it summarises again; I confirm and it runs `/spec`.
 - **spec** — turns the conversation into a numbered spec at `docs/specs/<NNN>-<name>.md`. No interview, no issue tracker, no setup step. It reports the path and stops.
-- **lazy** — builds what a spec describes, on a small model. I invoke it when I want the build done cheaply.
+- **implement** — builds one or more specs. It splits each spec into parts, builds parts in parallel subagents, and reviews each spec against its diff. Each spec ends as one commit on the current branch.
 - **create-sandbox** — writes a `.devcontainer/` that runs Claude with permission checks off, behind a deny-by-default firewall. It interviews me the way `grill` does, shows its decisions, and waits before writing.
 - **retro** — reads my past transcripts, finds where I corrected the agent, and traces each correction to a line in a skill here. Writes a report with proposed edits to `docs/retros/`, then waits. Applies the edits I pick. Never commits.
 
@@ -30,15 +30,15 @@ All five use one house style, taken from Simplified Technical English (ASD-STE10
 
 The interview needs the best model. The build does not always.
 
-`grill`, `spec`, and `create-sandbox` carry no `model` key. They run on the session model, which is my best one.
+No skill carries a `model` key. Each runs on the session model, which is my best one.
 
-`lazy` sets `model: sonnet`. Claude Code switches the main loop to that model for the run, then returns to the session model on my next message. I switch nothing by hand.
+`implement` runs in the main chat as the orchestrator. It plans, hands out work, merges, and reports. It does not run as a fork. A fork does not see the conversation, and the orchestrator must talk to me.
 
-That pin is why `lazy` is its own step rather than the tail of `/spec`. Some specs deserve the big model and some do not, and only I know which. So `/spec` stops at the path. If I want the cheap build, I type `/lazy`. If I want the good one, I build in the main chat and never invoke it.
+Builders are subagents. Each builder inherits the session model. When a spec is simple, I name a model alias for it in my request, such as `sonnet`.
 
-Before `/lazy`, I run `/compact`. The build stays in the main chat, so it inherits the conversation that produced the spec. Compaction clears the interview, and the small model reads a short definition instead of a long argument.
+Some specs deserve the big model and some do not, and only I know which. So `/spec` stops at the path, and I choose the model when I type `/implement`.
 
-The build stays in the main chat for a reason. It prompts me for permission like any other work. A forked skill cannot — Claude Code suppresses a fork's prompts, so a forked build cannot run the tests it just wrote. That rules the fork out, at the cost of a shared context.
+Builders run in the background. They raise their permission prompts in the main session, so I answer them there.
 
 ## Sandboxing
 
@@ -66,10 +66,16 @@ Claude Code deletes transcripts after 30 days by default. I set `cleanupPeriodDa
 
 ## Goals
 
-`grill`, `spec`, and `lazy` are simplifications of Matt Pocock's skills. His versions are excellent but slow to produce a result, so mine trade depth for speed.
+`grill` and `spec` are simplifications of Matt Pocock's skills. His versions are excellent but slow to produce a result, so mine trade depth for speed.
 
 - `grill` replaces the exhaustive decision-tree walk with the questions whose answers change the shape of the work.
 - `spec` keeps every section of his template and cuts the prose, rather than cutting content.
-- `lazy` moves the build off the best model, because a spec that is clear enough does not need one.
+
+`implement` replaces `lazy`, a build skill I never used. It draws on four skills:
+
+- Matt Pocock's `implement-spec`
+- obra/superpowers' `subagent-driven-development`
+- HumanLayer's `implement-plan`
+- BMAD's `bmad-build-auto`
 
 Matt's originals stay installed. When a decision deserves fifty questions, `/grill-me` is still there.
