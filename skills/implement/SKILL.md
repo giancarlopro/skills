@@ -34,7 +34,7 @@ The argument holds spec paths, spec numbers, or a range. It may also hold a free
 6. Start one reviewer per spec. Start all reviewers at once. See **Review**.
 7. Fix the full run's failures and the real findings in review rounds. Check each fix with targeted tests. Commit the fixes.
 8. If any round changed code, do the full run once more. If no round changed code, skip it.
-9. Push, open a PR with `gh`, or watch CI only when the request asks.
+9. Create a feature branch, push, open a PR with `gh`, or watch CI only when the request asks. Create the branch before the first commit.
 10. Report. See **Report**.
 
 ## Gaps
