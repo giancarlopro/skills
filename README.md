@@ -4,7 +4,9 @@ My personal skills for everyday development using AI.
 
 The repo is the source of truth. I symlink it into whichever agent I use, so the skills travel with me. Each `SKILL.md` is plain Markdown with `name` and `description` only.
 
-`implement` carries one extra key, `argument-hint`. Claude Code shows it as a hint for the argument. Other agents ignore it.
+`implement` and `implement-old-skill` carry one extra key, `argument-hint`. Claude Code shows it as a hint for the argument. Other agents ignore it.
+
+`implement-old-skill` also carries `disable-model-invocation: true`. Claude Code keeps it out of the model's context, and runs it only when I type it.
 
 ## Install
 
@@ -16,15 +18,16 @@ The `rm -f` matters. If `~/.claude/skills` already exists, plain `ln -s` links *
 
 ## Skills
 
-Three of these chain together. Two stand alone.
+Three of these chain together. The rest stand alone.
 
 - **grill** — interviews me until the core idea is clear, then summarises and waits. Asks one question at a time, discovers facts itself, and defaults anything cheap to change. Ends with an **Assumed** list of every default it took. I change defaults and it summarises again; I confirm and it runs `/spec`.
 - **spec** — turns the conversation into a numbered spec at `docs/specs/<NNN>-<name>.md`. No interview, no issue tracker, no setup step. It reports the path and stops.
-- **implement** — builds one or more specs. It splits each spec into parts, builds parts in parallel subagents, and reviews each spec against its diff. Each spec ends as one commit on the current branch.
+- **implement** — builds one or more specs in the main chat. It runs only targeted tests while it builds, runs the full suite once, then reviews each spec with a fresh reviewer and fixes what it finds. History keeps every commit.
+- **implement-old-skill** — the earlier `implement`. It splits specs into parts and builds them in parallel subagents. It runs only when I type it.
 - **create-sandbox** — writes a `.devcontainer/` that runs Claude with permission checks off, behind a deny-by-default firewall. It interviews me the way `grill` does, shows its decisions, and waits before writing.
 - **retro** — reads my past transcripts, finds where I corrected the agent, and traces each correction to a line in a skill here. Writes a report with proposed edits to `docs/retros/`, then waits. Applies the edits I pick. Never commits.
 
-All five use one house style, taken from Simplified Technical English (ASD-STE100) without its controlled vocabulary: one idea per sentence, active voice, one word for one meaning. Shorter specs cost fewer tokens and leave a smaller model less room to guess.
+All six use one house style, taken from Simplified Technical English (ASD-STE100) without its controlled vocabulary: one idea per sentence, active voice, one word for one meaning. Shorter specs cost fewer tokens and leave a smaller model less room to guess.
 
 ## Models
 
@@ -32,13 +35,11 @@ The interview needs the best model. The build does not always.
 
 No skill carries a `model` key. Each runs on the session model, which is my best one.
 
-`implement` runs in the main chat as the orchestrator. It plans, hands out work, merges, and reports. It does not run as a fork. A fork does not see the conversation, and the orchestrator must talk to me.
+`implement` builds in the main chat, on the session model. It does not run as a fork. A fork does not see the conversation, and the build must talk to me.
 
-Builders are subagents. Each builder inherits the session model. When a spec is simple, I name a model alias for it in my request, such as `sonnet`.
+Its one subagent is the reviewer. It inherits the session model, and sees only the spec and the diff.
 
-Some specs deserve the big model and some do not, and only I know which. So `/spec` stops at the path, and I choose the model when I type `/implement`.
-
-Builders run in the background. They raise their permission prompts in the main session, so I answer them there.
+Some specs deserve the big model and some do not, and only I know which. So `/spec` stops at the path, and I pick the session model before I type `/implement`.
 
 ## Sandboxing
 
